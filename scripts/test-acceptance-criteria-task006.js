@@ -472,6 +472,17 @@ EOF`,
   // CRITERION 9: Number block allocation for 2 devices, 3 blocks each -> no overlapping blocks
   // ---------------------------------------------------------------------------
   console.log('--- Criterion 9: Number block allocation (2 devices x 3 blocks, non-overlapping) ---');
+  // Refresh owner access token in case of short TTL
+  const refreshOwner9Res = await fetch(`${GATEWAY_URL}/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'owner@demo.local', password: DEMO_PASSWORD }),
+  });
+  const refreshOwner9Data = await refreshOwner9Res.json();
+  if (refreshOwner9Data.access_token) {
+    ownerLogin.access_token = refreshOwner9Data.access_token;
+  }
+
   // Pair second device
   const pairCode2Res = await fetch(`${GATEWAY_URL}/v1/pos/pairing-codes`, {
     method: 'POST',

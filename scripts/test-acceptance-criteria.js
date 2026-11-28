@@ -556,6 +556,17 @@ async function run() {
   // ---------------------------------------------------------------------------
   console.log('--- TASK-005 Round 2: Verifying 5 Mandated Fixes ---');
 
+  // Refresh owner access token in case ACCESS_TOKEN_TTL_SECONDS is short
+  const r2OwnerLoginRes = await fetch(`${GATEWAY_URL}/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'owner@demo.local', password: DEMO_PASSWORD }),
+  });
+  const r2OwnerLogin = await r2OwnerLoginRes.json();
+  if (r2OwnerLogin.access_token) {
+    ownerLogin.access_token = r2OwnerLogin.access_token;
+  }
+
   // Point 4: Branch scope restriction on pairing code creation
   console.log('R2.4: Testing branch_scope restriction on pairing code creation...');
   execSync(
@@ -691,6 +702,16 @@ async function run() {
 
   // Point 1: Tenant-level pos.devices feature flag blocks all 4 POS routes
   console.log('R2.1: Testing tenant-level pos.devices flag blocks all 4 POS routes...');
+  const r2RefreshRes = await fetch(`${GATEWAY_URL}/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'owner@demo.local', password: DEMO_PASSWORD }),
+  });
+  const r2RefreshData = await r2RefreshRes.json();
+  if (r2RefreshData.access_token) {
+    ownerLogin.access_token = r2RefreshData.access_token;
+  }
+
   const r2CodeRes = await fetch(`${GATEWAY_URL}/v1/pos/pairing-codes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerLogin.access_token}` },
