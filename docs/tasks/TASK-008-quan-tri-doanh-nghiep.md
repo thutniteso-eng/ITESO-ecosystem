@@ -95,6 +95,28 @@ Mọi trang dùng tốt ở khổ 390 px (dạng thẻ trên điện thoại), c
 
 Bổ sung decorator cho mọi endpoint mới, rồi sinh lại `packages/api-client` (CI kiểm tra khớp như TASK-007).
 
+### 5. Dữ liệu demo đầy đủ (PO yêu cầu ngày 29/11/2026)
+
+Mục đích: PO đăng nhập thử được mọi vai trò mà không phải tự tạo tài khoản.
+
+- **Seed tenant `demo_fnb` ("Nhà hàng Demo F&B")**, có 2 chi nhánh: `main` ("Chi nhánh chính") và `cn2` ("Chi nhánh 2"). Mỗi vai trò mẫu có một tài khoản:
+
+  | Email | Tên hiển thị | Vai trò | Chi nhánh |
+  | --- | --- | --- | --- |
+  | `owner@demo.local` (đã có) | Chủ Demo | Chủ | tất cả |
+  | `quanly@demo.local` | Quản lý Demo | Quản lý | tất cả |
+  | `cashier@demo.local` (đã có) | Thu ngân Demo | Thu ngân | `main` |
+  | `phucvu@demo.local` | Phục vụ Demo | Phục vụ | `main` |
+  | `bep@demo.local` | Bếp Demo | Bếp | `main` |
+  | `ketoan@demo.local` | Kế toán Demo | Kế toán | tất cả |
+  | `multi@demo.local` (đã có) | Nhân viên 2 nơi | Thu ngân (`demo_fnb`) và Phục vụ (`demo_fnb2`) | `main` |
+
+- **Mật khẩu:** mọi tài khoản demo dùng mật khẩu trong `DEMO_ACCOUNTS_PASSWORD` của file `.env`, với `must_change_password = false`. **Không** ghi mật khẩu cố định vào repo, vì repo public.
+- **PIN demo:** nếu `.env` có `DEMO_STAFF_PIN` (6 số, phải qua được quy tắc PIN dễ đoán) thì seed PIN đó cho mọi tài khoản demo có quyền `pos.session.open`. Thêm dòng `DEMO_STAFF_PIN=` vào `.env.example`, để trống.
+- **Lệnh `make demo-accounts`** in bảng: doanh nghiệp, email, tên, vai trò, chi nhánh, đã có PIN chưa; dòng cuối nhắc "Mật khẩu: giá trị DEMO_ACCOUNTS_PASSWORD trong .env". Lệnh chỉ đọc, không in mật khẩu.
+- **Chạy lại seed** không tạo trùng và không ghi đè mật khẩu đã đổi.
+- Kịch bản Playwright 5 dùng `quanly@demo.local`.
+
 ## Test bắt buộc
 
 - **Đơn vị và tích hợp (control-plane, gateway):** mỗi quy tắc an toàn từ 1 đến 7 có ít nhất một test, gồm:
@@ -118,7 +140,8 @@ Bổ sung decorator cho mọi endpoint mới, rồi sinh lại `packages/api-cli
 1. Cả 6 kịch bản Playwright đạt, có artifact ảnh chụp.
 2. Mọi test của 7 quy tắc an toàn đạt.
 3. Roster POS hiển thị tên hiển thị, không còn email hay số điện thoại.
-4. Các kịch bản nghiệm thu từ TASK-002 đến TASK-007 vẫn đạt; CI xanh; repo không có bí mật thật; không sửa migration đã có.
+4. Sau `make reset` rồi `make up`, `make demo-accounts` in đủ 7 tài khoản ở bảng mục 5, và tài khoản nào cũng đăng nhập được trên `http://localhost:3001` bằng `DEMO_ACCOUNTS_PASSWORD`.
+5. Các kịch bản nghiệm thu từ TASK-002 đến TASK-007 vẫn đạt; CI xanh; repo không có bí mật thật; không sửa migration đã có.
 
 ## Mẫu báo cáo
 
