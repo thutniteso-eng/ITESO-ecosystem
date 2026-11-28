@@ -8,7 +8,7 @@ import {
   refreshSessionWithCoalescing,
 } from '@/lib/session';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME);
   if (!sessionCookie?.value) {
     return NextResponse.next();

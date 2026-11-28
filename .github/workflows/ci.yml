@@ -38,7 +38,12 @@ jobs:
         run: pnpm test
 
       - name: Build
-        run: pnpm build
+        run: |
+          pnpm build 2>&1 | tee build.log
+          if grep -q "not supported in the Edge Runtime" build.log; then
+            echo "::error::Found Edge Runtime warning in build.log"
+            exit 1
+          fi
 
       - name: Verify OpenAPI generated client sync
         run: |
@@ -124,6 +129,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Playwright E2E tests against live admin-web & compose stack
+        env:
+          ACCESS_TOKEN_TTL_SECONDS: 20
         run: pnpm test:e2e
 
       - name: Upload Playwright screenshot artifacts

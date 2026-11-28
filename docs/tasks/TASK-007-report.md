@@ -252,3 +252,103 @@ Artifact tải lên qua `upload-artifact@v4` với tên `admin-web-screenshots`:
 - `scenario-6-logout-desktop.png` & `scenario-6-logout-mobile.png`
 - `scenario-7-refresh-coalescing-desktop.png` & `scenario-7-refresh-coalescing-mobile.png`
 
+---
+
+## Vòng 3: Khắc phục 4 điểm kiểm duyệt của Claude
+
+### 1. Chi tiết thực hiện 4 điểm kiểm duyệt
+
+1. **Nâng cấp Next.js lên bản ổn định mới nhất (16.4.6) và chuyển sang Node.js runtime (`proxy.ts`):**
+   - Trong Next.js 15, middleware mặc định chạy trong Edge Runtime và cảnh báo lỗi khi nạp `crypto`, `fs`, `path`. Khi chạy thực tế, `decryptSession` bị lỗi và nuốt exception nên token không được làm mới.
+   - Nâng cấp `next` lên phiên bản **`16.4.6`** (phiên bản ổn định mới nhất).
+   - Trong Next.js 16, tính năng request interception được quy chuẩn thành `src/proxy.ts` (Next.js Proxy) và **mặc định chạy 100% trên Node.js runtime**. Nhờ vậy, proxy có thể trực tiếp sử dụng module `crypto` chuẩn của Node.js để giải mã AES-256-GCM, SHA-256, và xoay vòng cookie an toàn mà không gặp bất kỳ giới hạn nào của Edge Runtime.
+   - Cập nhật quy trình CI trong `.github/workflows/ci.yml`: bắt log của `next build`, nếu xuất hiện cảnh báo `"not supported in the Edge Runtime"` thì CI lập tức báo lỗi và dừng (làm đỏ CI).
+
+2. **Vá lỗ hổng bảo mật CVE-2025-29927:**
+   - Lỗ hổng CVE-2025-29927 (bỏ qua middleware bằng header giả mạo `x-middleware-subrequest`) ảnh hưởng tới các bản Next.js < 15.2.3.
+   - Phiên bản được nâng cấp là **Next.js 16.4.6**, đã được nhà phát hành vá triệt để lỗ hổng này.
+
+3. **Kịch bản 7 Playwright chạy chu kỳ hết hạn thật và kiểm tra xoay vòng token:**
+   - Truyền biến môi trường `ACCESS_TOKEN_TTL_SECONDS: 20` trực tiếp vào bước `pnpm test:e2e` trong `.github/workflows/ci.yml`. Trong test E2E, nếu thiếu biến này kịch bản 7 sẽ ném lỗi `FATAL`.
+   - Kịch bản 7 thực hiện:
+     1. Chờ đủ 22 giây (`ttl + 2s`) để access token đầu tiên hết hạn.
+     2. Gửi 4 request đồng thời (vào 3 API nội bộ và điều hướng trang). Proxy chặn bắt và kích hoạt cơ chế gộp coalescing (gọi `/v1/auth/refresh` đúng 1 lần, các request còn lại dùng chung kết quả từ cache 30s).
+     3. Tiếp tục chờ thêm chu kỳ thứ hai (22 giây) để access token thứ hai hết hạn, sau đó gọi tiếp API và trang: người dùng vẫn duy trì phiên đăng nhập thành công. Điều này chứng minh token xoay vòng (rotated refresh token) hoàn toàn hợp lệ và không bị thu hồi do lỗi "token reuse".
+     4. Bổ sung log `REFRESH_TOKEN_REUSE` trong `AuthService` của `control-plane`, và kiểm tra log container trực tiếp ở ngoài khối `try/catch`.
+     5. Đặt `test.setTimeout(90000)` để đảm bảo thời gian chờ 2 chu kỳ (44s) không bị timeout.
+
+4. **Trang "Tính năng toàn nền tảng" (`/platform/features`) hiển thị dạng thẻ trên điện thoại (390px):**
+   - Tương tự như ba trang trước, dưới breakpoint `md`, danh sách tính năng nền tảng chuyển thành các thẻ dọc độc lập (`border border-slate-200 rounded-lg p-4 bg-white shadow-xs`), có nhãn "Kích hoạt:" và nút Switch to rõ, dễ bấm.
+   - Bổ sung Kịch bản 8 trong Playwright chụp ảnh artifact kiểm thử cả khổ 1280px và khổ điện thoại 390px (`scenario-8-platform-features`).
+
+---
+
+### 2. Output kiểm thử thực tế Vòng 3
+
+#### 2.1. Log `next build` sạch 100% không còn cảnh báo Edge Runtime
+```text
+$ pnpm --filter @iteso/admin-web build
+
+> @iteso/admin-web@0.1.0 build /home/iteso/projects/ITESO-ecosystem/apps/admin-web
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.mjs took 21ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.1s
+  Finished TypeScript in 3.7s    ✓ Finished TypeScript in 3.7s 
+  Collecting page data using 11 workers in 1333ms    ✓ Collecting page data using 11 workers in 1333ms 
+✓ Generating static pages using 11 workers (17/17) in 283ms
+  Finalizing page optimization in 366ms    ✓ Finalizing page optimization in 366ms 
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/mfa
+├ ƒ /api/auth/select-tenant
+├ ƒ /api/health
+├ ƒ /api/platform/audit-log
+├ ƒ /api/platform/features
+├ ƒ /api/platform/tenants
+├ ƒ /api/platform/tenants/[code]/features
+├ ○ /login
+├ ƒ /platform
+├ ƒ /platform/audit-log
+├ ƒ /platform/features
+├ ƒ /platform/tenants
+├ ƒ /platform/tenants/[code]/features
+└ ƒ /t/[tenantCode]
+
+ƒ Proxy (Middleware)
+```
+
+#### 2.2. Log Playwright E2E Tests (8 kịch bản với thời gian chờ hết hạn thật)
+```text
+$ ACCESS_TOKEN_TTL_SECONDS=20 ./node_modules/.bin/playwright test
+
+Running 8 tests using 1 worker
+
+  ✓ 1 Kịch bản 1: Super Admin đăng nhập thành công với TOTP (2.1s)
+  ✓ 2 Kịch bản 2: Super Admin nhập sai TOTP 6 số hiển thị lỗi tiếng Việt (1.9s)
+  ✓ 3 Kịch bản 3: Super Admin bật / tắt cờ pos.devices cho demo_fnb và kiểm tra Gateway + Audit log (3.0s)
+  ✓ 4 Kịch bản 4: owner@demo.local đăng nhập vào tenant và bị chặn khi vào /platform (2.0s)
+  ✓ 5 Kịch bản 5: Trình duyệt không lưu token trong localStorage, sessionStorage, document.cookie (2.0s)
+  ✓ 6 Kịch bản 6: Đăng xuất xóa cookie và nút Back không thể vào lại trang nội bộ (3.2s)
+  [Scenario 7] Waiting 22s for initial access token to expire...
+  [Scenario 7] Waiting second cycle (22s) for rotated access token to expire...
+  ✓ 7 Kịch bản 7: Token hết hạn và nhiều request song song được gộp thành công không bị REFRESH_TOKEN_REUSE (46.6s)
+  ✓ 8 Kịch bản 8: Trang Tính năng nền tảng (/platform/features) hiển thị dạng thẻ trên điện thoại 390px (2.0s)
+
+  8 passed (1.1m)
+```
+
+#### 2.3. Danh sách Artifact ảnh chụp bổ sung
+Artifact tải lên qua `upload-artifact@v4`:
+- `scenario-8-platform-features-desktop.png`
+- `scenario-8-platform-features-mobile.png` (Hiển thị thẻ tính năng nền tảng trên điện thoại 390px)
+
+

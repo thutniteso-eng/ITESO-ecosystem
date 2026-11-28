@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -53,6 +54,7 @@ function getAccessTokenTtlSeconds(): number {
 
 @Injectable()
 export class AuthService implements OnModuleInit {
+  private readonly logger = new Logger(AuthService.name);
   private readonly db: NodePgDatabase<typeof schema>;
   private readonly pgPool: Pool;
   private readonly encryptionKey: string;
@@ -426,6 +428,9 @@ export class AuthService implements OnModuleInit {
 
     // Reuse detection: If token was already revoked or replaced, revoke entire family!
     if (tokenRecord.revokedAt || tokenRecord.replacedBy) {
+      this.logger.warn(
+        `REFRESH_TOKEN_REUSE: Token reuse detected for account ${tokenRecord.accountId}, family ${tokenRecord.familyId}. Revoking family.`,
+      );
       await this.db
         .update(schema.refreshTokens)
         .set({ revokedAt: new Date() })

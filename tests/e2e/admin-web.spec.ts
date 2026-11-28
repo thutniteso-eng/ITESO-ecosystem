@@ -347,6 +347,17 @@ test.describe('TASK-007 Admin Web E2E Scenarios', () => {
   });
 
   test('Kịch bản 7: Token hết hạn và nhiều request song song được gộp thành công không bị REFRESH_TOKEN_REUSE', async ({ page }) => {
+    test.setTimeout(90000);
+    // 0. Bắt buộc có biến ACCESS_TOKEN_TTL_SECONDS cho kịch bản 7 (nếu thiếu thì test thất bại)
+    const rawTtl = process.env.ACCESS_TOKEN_TTL_SECONDS;
+    if (!rawTtl) {
+      throw new Error(
+        'FATAL: ACCESS_TOKEN_TTL_SECONDS environment variable is required for Scenario 7 to verify token expiration and coalescing.',
+      );
+    }
+    const ttlSeconds = parseInt(rawTtl, 10);
+    expect(ttlSeconds).toBeGreaterThan(0);
+
     // 1. Đăng nhập Super Admin
     await page.goto(`${BASE_URL}/login`);
     await page.fill('[data-testid="identifier-input"]', 'admin@platform.local');
@@ -358,11 +369,9 @@ test.describe('TASK-007 Admin Web E2E Scenarios', () => {
     await page.waitForURL('**/platform**', { timeout: 10000 });
     await expect(page.locator('h1')).toContainText('Danh sách Doanh nghiệp');
 
-    // 2. Chờ access token hết hạn nếu ACCESS_TOKEN_TTL_SECONDS ngắn (ví dụ 20s)
-    const waitSeconds = parseInt(process.env.ACCESS_TOKEN_TTL_SECONDS || '0', 10);
-    if (waitSeconds > 0 && waitSeconds <= 30) {
-      await page.waitForTimeout((waitSeconds + 2) * 1000);
-    }
+    // 2. Chờ access token hết hạn chu kỳ 1 (ttl + 2s)
+    console.log(`[Scenario 7] Waiting ${ttlSeconds + 2}s for initial access token to expire...`);
+    await page.waitForTimeout((ttlSeconds + 2) * 1000);
 
     // 3. Thực hiện nhiều request đồng thời tới các API nội bộ và điều hướng trang
     const [tenantsRes, featuresRes, meRes] = await Promise.all([
@@ -376,22 +385,49 @@ test.describe('TASK-007 Admin Web E2E Scenarios', () => {
     expect(featuresRes.ok()).toBe(true);
     expect(meRes.ok()).toBe(true);
     await expect(page.locator('h1')).toContainText('Nhật ký');
-
-    // Người dùng vẫn đăng nhập bình thường
     expect(page.url()).toContain('/platform/audit-log');
 
-    // 4. Kiểm tra log control-plane: không có lỗi REFRESH_TOKEN_REUSE
-    try {
-      const logs = execSync(
-        'docker compose --env-file .env -f infra/docker-compose.yml logs --tail=100 control-plane',
-        { encoding: 'utf8' },
-      );
-      expect(logs).not.toContain('REFRESH_TOKEN_REUSE');
-    } catch {
-      // In non-docker test runs, skip container log inspection
-    }
+    // 4. Chờ thêm một chu kỳ token nữa (ttl + 2s) để chứng minh refresh token xoay vòng không bị thu hồi
+    console.log(`[Scenario 7] Waiting second cycle (${ttlSeconds + 2}s) for rotated access token to expire...`);
+    await page.waitForTimeout((ttlSeconds + 2) * 1000);
 
-    // 5. Chụp ảnh artifact
+    // Gọi tiếp một API và một trang sau chu kỳ 2
+    const [secondTenantsRes] = await Promise.all([
+      page.request.get(`${BASE_URL}/api/platform/tenants`),
+      page.goto(`${BASE_URL}/platform/tenants`),
+    ]);
+    expect(secondTenantsRes.ok()).toBe(true);
+    await expect(page.locator('h1')).toContainText('Danh sách Doanh nghiệp');
+    expect(page.url()).toContain('/platform/tenants');
+
+    // 5. Kiểm tra log control-plane ngoài try/catch: không có lỗi REFRESH_TOKEN_REUSE
+    const logs = execSync(
+      'docker compose --env-file .env -f infra/docker-compose.yml logs --tail=200 control-plane',
+      { encoding: 'utf8' },
+    );
+    expect(logs).not.toContain('REFRESH_TOKEN_REUSE');
+
+    // 6. Chụp ảnh artifact
     await captureScreenshots(page, 'scenario-7-refresh-coalescing');
+  });
+
+  test('Kịch bản 8: Trang Tính năng nền tảng (/platform/features) hiển thị dạng thẻ trên điện thoại 390px', async ({ page }) => {
+    // 1. Đăng nhập Super Admin
+    await page.goto(`${BASE_URL}/login`);
+    await page.fill('[data-testid="identifier-input"]', 'admin@platform.local');
+    await page.fill('[data-testid="password-input"]', ADMIN_PASSWORD);
+    await page.click('[data-testid="login-submit-button"]');
+    await expect(page.locator('[data-testid="otp-input"]')).toBeVisible({ timeout: 10000 });
+    await page.fill('[data-testid="otp-input"]', generateTOTP(TOTP_SECRET));
+    await page.click('[data-testid="mfa-submit-button"]');
+    await page.waitForURL('**/platform**', { timeout: 10000 });
+
+    // 2. Vào trang tính năng nền tảng
+    await page.goto(`${BASE_URL}/platform/features`);
+    await expect(page.locator('h1')).toContainText('Tính năng toàn nền tảng');
+    await expect(page.locator('[data-testid="feature-row-pos.devices"]')).toBeVisible();
+
+    // 3. Chụp ảnh artifact khổ máy tính và khổ điện thoại 390px
+    await captureScreenshots(page, 'scenario-8-platform-features');
   });
 });

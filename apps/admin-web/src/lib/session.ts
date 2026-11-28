@@ -41,9 +41,9 @@ export function getSessionKey(): Buffer {
       process.env.SESSION_SECRET_PATH ||
       path.resolve(process.cwd(), '../../infra/secrets/admin_web_session.key');
 
-    if (fs.existsSync(keyPath)) {
+    if (fs.existsSync(/*turbopackIgnore: true*/ keyPath)) {
       try {
-        rawKey = fs.readFileSync(keyPath, 'utf8').trim();
+        rawKey = fs.readFileSync(/*turbopackIgnore: true*/ keyPath, 'utf8').trim();
       } catch (err) {
         throw new Error(`FATAL: Failed to read session key at ${keyPath}: ${err}`);
       }

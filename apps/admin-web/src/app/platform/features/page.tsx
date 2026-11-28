@@ -106,17 +106,17 @@ export default function FeaturesPage() {
                   Nhóm: {groupName}
                 </h3>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="p-3 md:p-0 divide-y-0 md:divide-y divide-slate-100 space-y-3 md:space-y-0">
                 {groupFeatures.map((f) => {
                   const isImplemented = f.implementationStatus === 'available';
                   return (
                     <div
                       key={f.key}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors"
+                      className="p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 hover:bg-slate-50/50 transition-colors bg-white rounded-lg md:rounded-none border md:border-0 border-slate-200 shadow-xs md:shadow-none"
                       data-testid={`feature-row-${f.key}`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-sm font-semibold text-slate-900">
                             {f.key}
                           </span>
@@ -133,7 +133,8 @@ export default function FeaturesPage() {
                         <p className="text-xs text-slate-600">{f.description}</p>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                        <span className="text-xs font-medium text-slate-700 md:hidden">Kích hoạt:</span>
                         <Switch
                           id={`toggle-${f.key}`}
                           checked={f.platformEnabled}
