@@ -91,6 +91,7 @@ services:
       PLATFORM_ENCRYPTION_KEY: ${PLATFORM_ENCRYPTION_KEY:-}
       PLATFORM_ENCRYPTION_KEY_PATH: /app/secrets/platform_encryption.key
       DEMO_ACCOUNTS_PASSWORD: ${DEMO_ACCOUNTS_PASSWORD:?DEMO_ACCOUNTS_PASSWORD is required in .env}
+      DEMO_STAFF_PIN: ${DEMO_STAFF_PIN:-}
       JWT_KEY_ID: ${JWT_KEY_ID:-iteso-ed25519-key-1}
       JWT_PRIVATE_KEY_PATH: /app/secrets/ed25519_private.pem
       JWT_PUBLIC_KEY_PATH: /app/secrets/ed25519_public.pem

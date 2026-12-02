@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module';
 import { GatewayNatsListener } from '../src/features/gateway-nats.listener';
 import { OdooCredentialService } from '../src/odoo/odoo-credential.service';
 import { DeviceVerificationService } from '../src/auth/device-verification.service';
+import { MembershipVerificationService } from '../src/auth/membership-verification.service';
 import { PlatformService } from '../src/features/platform.service';
 import { HealthService } from '../src/health/health.service';
 import { OdooService } from '../src/odoo/odoo.service';
@@ -95,6 +96,18 @@ describe('Gateway endpoints (TASK-003)', () => {
           id: 'dev-1',
           tenantId: '11111111-1111-1111-1111-111111111111',
           branchId: 'b-1',
+          status: 'active',
+        }),
+        evictCache: jest.fn(),
+        clearCache: jest.fn(),
+      })
+      .overrideProvider(MembershipVerificationService)
+      .useValue({
+        onModuleInit: jest.fn(),
+        onModuleDestroy: jest.fn(),
+        verifyMembershipActive: jest.fn().mockResolvedValue({
+          id: 'm-1',
+          tenantId: '11111111-1111-1111-1111-111111111111',
           status: 'active',
         }),
         evictCache: jest.fn(),
@@ -411,6 +424,66 @@ describe('Gateway endpoints (TASK-003)', () => {
         .expect(401);
 
       expect(res.body.error).toBe('DEVICE_REVOKED');
+    });
+
+    it('rejects routes other than /v1/me and PUT /v1/me/password with 403 PASSWORD_CHANGE_REQUIRED', async () => {
+      const token = await createToken({
+        sub: 'user-pwd-chg',
+        tid: 'demo_fnb',
+        mid: 'm-1',
+        roles: ['Thu ngân'],
+        perms: ['system.features.read', 'staff.view'],
+        must_change_password: true,
+      });
+
+      const featuresRes = await request(app.getHttpServer())
+        .get('/v1/features')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+      expect(featuresRes.body.error).toBe('PASSWORD_CHANGE_REQUIRED');
+
+      const staffRes = await request(app.getHttpServer())
+        .get('/v1/tenant/staff')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+      expect(staffRes.body.error).toBe('PASSWORD_CHANGE_REQUIRED');
+    });
+
+    it('rejects disabled membership immediately with 401 MEMBERSHIP_DISABLED', async () => {
+      const membershipVerifier = app.get(MembershipVerificationService);
+      jest.spyOn(membershipVerifier, 'verifyMembershipActive').mockRejectedValueOnce(
+        new UnauthorizedException({ error: 'MEMBERSHIP_DISABLED', message: 'Membership has been disabled' }),
+      );
+
+      const token = await createToken({
+        sub: 'user-disabled',
+        tid: 'demo_fnb',
+        mid: 'm-disabled',
+        roles: ['Thu ngân'],
+        perms: ['system.features.read'],
+      });
+
+      const res = await request(app.getHttpServer())
+        .get('/v1/features')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(401);
+      expect(res.body.error).toBe('MEMBERSHIP_DISABLED');
+    });
+
+    it('enforces Gateway permission check on /v1/tenant/staff (403 PERMISSION_DENIED)', async () => {
+      const token = await createToken({
+        sub: 'user-no-staff-view',
+        tid: 'demo_fnb',
+        mid: 'm-1',
+        roles: ['Thu ngân'],
+        perms: ['system.features.read'],
+      });
+
+      const res = await request(app.getHttpServer())
+        .get('/v1/tenant/staff')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+      expect(res.body.error).toBe('PERMISSION_DENIED');
     });
   });
 

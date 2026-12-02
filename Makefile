@@ -1,7 +1,7 @@
 SHELL := /usr/bin/env bash
 COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: up down reset seed test logs ps
+.PHONY: up down reset seed test logs ps demo-accounts
 
 up:
 	@if [ ! -f .env ]; then \
@@ -12,8 +12,8 @@ up:
 	$(COMPOSE) build control-plane
 	$(COMPOSE) up -d --wait postgres
 	./scripts/init-db-roles.sh
-	$(COMPOSE) run --rm control-plane node dist/db/migrate.js
-	$(COMPOSE) run --rm control-plane node dist/db/seed.js
+	$(COMPOSE) run --rm -T control-plane node dist/db/migrate.js < /dev/null
+	$(COMPOSE) run --rm -T control-plane node dist/db/seed.js < /dev/null
 	$(COMPOSE) up -d --build --wait
 	./scripts/init-demo-tenant.sh
 	$(COMPOSE) exec -T control-plane node dist/cli/provision-odoo-users.js --tenant demo_fnb
@@ -31,8 +31,8 @@ reset:
 	$(COMPOSE) build control-plane
 	$(COMPOSE) up -d --wait postgres
 	./scripts/init-db-roles.sh
-	$(COMPOSE) run --rm control-plane node dist/db/migrate.js
-	$(COMPOSE) run --rm control-plane node dist/db/seed.js
+	$(COMPOSE) run --rm -T control-plane node dist/db/migrate.js < /dev/null
+	$(COMPOSE) run --rm -T control-plane node dist/db/seed.js < /dev/null
 	$(COMPOSE) up -d --build --wait
 	./scripts/init-demo-tenant.sh
 	$(COMPOSE) exec -T control-plane node dist/cli/provision-odoo-users.js --tenant demo_fnb
@@ -53,6 +53,7 @@ test:
 	./scripts/test-odoo-module.sh
 	node ./scripts/test-acceptance-criteria.js
 	node ./scripts/test-acceptance-criteria-task006.js
+	node ./scripts/test-acceptance-criteria-task008.js
 
 
 ps:
@@ -60,3 +61,6 @@ ps:
 
 logs:
 	$(COMPOSE) logs -f --tail=100
+
+demo-accounts:
+	$(COMPOSE) exec -T control-plane node dist/cli/demo-accounts.js < /dev/null

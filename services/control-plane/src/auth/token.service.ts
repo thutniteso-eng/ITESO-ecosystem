@@ -15,6 +15,7 @@ export interface AccessTokenPayload {
   perms?: string[];
   amr?: string[];
   is_platform_admin?: boolean;
+  must_change_password?: boolean;
   email?: string;
   phone?: string;
   typ?: string;

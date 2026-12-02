@@ -33,9 +33,12 @@
     "auditLog": "Nhật ký quản trị",
     "logout": "Đăng xuất",
     "overview": "Tổng quan",
-    "staff": "Nhân viên (Sắp có)",
-    "pos": "Thiết bị POS (Sắp có)",
-    "settings": "Cài đặt (Sắp có)"
+    "staff": "Nhân viên",
+    "roles": "Vai trò & Phân quyền",
+    "branches": "Chi nhánh",
+    "pos": "Máy POS",
+    "profile": "Tài khoản của tôi",
+    "changePassword": "Đổi mật khẩu bắt buộc"
   },
   "platform": {
     "title": "Quản trị Nền tảng ITESO",

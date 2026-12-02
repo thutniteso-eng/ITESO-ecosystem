@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Put,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -108,5 +109,43 @@ export class AuthController {
         message: 'Invalid or expired token',
       });
     }
+  }
+
+  @Put('me/password')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Change current user password, clear must_change_password, and revoke other sessions' })
+  @ApiResponse({ status: 200, description: 'Password changed successfully' })
+  async changeMyPassword(
+    @Headers('authorization') authHeader?: string,
+    @Body() body?: { current_password?: string; new_password?: string },
+    @Headers('x-forwarded-for') xForwardedFor?: string,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new UnauthorizedException({
+        error: 'UNAUTHENTICATED',
+        message: 'Missing or invalid Authorization header',
+      });
+    }
+
+    const token = authHeader.substring(7).trim();
+    let payload;
+    try {
+      payload = await this.tokenService.verifyAccessToken(token);
+    } catch {
+      throw new UnauthorizedException({
+        error: 'UNAUTHENTICATED',
+        message: 'Invalid or expired token',
+      });
+    }
+
+    const ip = xForwardedFor ? xForwardedFor.split(',')[0].trim() : undefined;
+    return this.authService.changeMyPassword(
+      payload,
+      body?.current_password,
+      body?.new_password,
+      { ip, userAgent },
+    );
   }
 }

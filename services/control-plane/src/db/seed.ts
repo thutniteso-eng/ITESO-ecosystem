@@ -1,7 +1,9 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { eq, sql } from 'drizzle-orm';
 import { Pool } from 'pg';
 import * as argon2 from 'argon2';
 import * as schema from './schema';
+import { validatePinComplexity } from '../auth/crypto.util';
 
 export async function seedDatabase(pgPool: Pool): Promise<void> {
   const db = drizzle(pgPool, { schema });
@@ -100,6 +102,10 @@ export async function seedDatabase(pgPool: Pool): Promise<void> {
     { key: 'pos.device.manage', group: 'pos', description: 'Ghép, xem, thu hồi máy POS' },
     { key: 'pos.session.open', group: 'pos', description: 'Đăng nhập POS bằng PIN' },
     { key: 'staff.pin.reset', group: 'pos', description: 'Xóa PIN của nhân viên' },
+    // TASK-008 permissions
+    { key: 'staff.view', group: 'staff', description: 'Xem danh sách nhân viên, vai trò và chi nhánh' },
+    { key: 'staff.manage', group: 'staff', description: 'Thêm, sửa, tắt nhân viên và đặt lại mật khẩu' },
+    { key: 'branch.manage', group: 'branch', description: 'Tạo, đổi tên và tắt chi nhánh' },
   ];
 
   for (const p of permissionList) {
@@ -145,11 +151,13 @@ export async function seedDatabase(pgPool: Pool): Promise<void> {
           tenantId,
           name: r.name,
           isOwner: r.isOwner,
+          isTemplate: true,
         })
         .onConflictDoUpdate({
           target: [schema.roles.tenantId, schema.roles.name],
           set: {
             isOwner: r.isOwner,
+            isTemplate: true,
           },
         })
         .returning({ id: schema.roles.id });
@@ -169,8 +177,11 @@ export async function seedDatabase(pgPool: Pool): Promise<void> {
     }
   }
 
-  // 5. Seed demo accounts
-  const demoPassword = process.env.DEMO_ACCOUNTS_PASSWORD || 'Admin@1234567';
+  // 5. Seed demo accounts (read password from DEMO_ACCOUNTS_PASSWORD, never hardcode; do not overwrite changed passwords)
+  const demoPassword = process.env.DEMO_ACCOUNTS_PASSWORD?.trim();
+  if (!demoPassword) {
+    throw new Error('DEMO_ACCOUNTS_PASSWORD environment variable is required for seeding demo accounts.');
+  }
   const passwordHash = await argon2.hash(demoPassword, {
     type: argon2.argon2id,
     memoryCost: 19456, // 19 MiB
@@ -180,89 +191,135 @@ export async function seedDatabase(pgPool: Pool): Promise<void> {
 
   const demoAccounts = [
     { email: 'owner@demo.local', phone: '+84900000001' },
+    { email: 'quanly@demo.local', phone: '+84900000004' },
     { email: 'cashier@demo.local', phone: '+84900000002' },
+    { email: 'phucvu@demo.local', phone: '+84900000005' },
+    { email: 'bep@demo.local', phone: '+84900000006' },
+    { email: 'ketoan@demo.local', phone: '+84900000007' },
     { email: 'multi@demo.local', phone: '+84900000003' },
   ];
 
-  const accountMap: Record<string, string> = {}; // email -> accountId
+  const accountMap: Record<string, { id: string; phone: string }> = {}; // email -> { id, phone }
 
   for (const acc of demoAccounts) {
-    const [insertedAcc] = await db
+    await db
       .insert(schema.accounts)
       .values({
         email: acc.email,
         phone: acc.phone,
         passwordHash,
+        mustChangePassword: false,
         status: 'active',
         isPlatformAdmin: false,
         totpEnabled: false,
         failedAttempts: 0,
         lockedUntil: null,
       })
-      .onConflictDoUpdate({
-        target: schema.accounts.email,
-        set: {
-          phone: acc.phone,
-          passwordHash,
-          status: 'active',
-          failedAttempts: 0,
-          lockedUntil: null,
-          updatedAt: new Date(),
-        },
-      })
-      .returning({ id: schema.accounts.id, email: schema.accounts.email });
+      .onConflictDoNothing({ target: schema.accounts.email });
 
-    if (insertedAcc.email) {
-      accountMap[insertedAcc.email] = insertedAcc.id;
+    const existing = await db.query.accounts.findFirst({
+      where: eq(schema.accounts.email, acc.email),
+    });
+    if (existing) {
+      accountMap[acc.email] = { id: existing.id, phone: existing.phone || acc.phone };
     }
   }
 
-  // 6. Seed memberships and membership_roles
-  // owner@demo.local -> demo_fnb (Chủ)
-  // cashier@demo.local -> demo_fnb (Thu ngân)
-  // multi@demo.local -> demo_fnb (Thu ngân) & demo_fnb2 (Phục vụ)
+  // 6. Seed memberships, membership_roles, and optional DEMO_STAFF_PIN
   const membershipConfigs = [
     {
       email: 'owner@demo.local',
       tenantCode: 'demo_fnb',
       roleName: 'Chủ',
+      displayName: 'Chủ Demo',
+      branchScope: [] as string[],
+    },
+    {
+      email: 'quanly@demo.local',
+      tenantCode: 'demo_fnb',
+      roleName: 'Quản lý',
+      displayName: 'Quản lý Demo',
+      branchScope: [] as string[],
     },
     {
       email: 'cashier@demo.local',
       tenantCode: 'demo_fnb',
       roleName: 'Thu ngân',
+      displayName: 'Thu ngân Demo',
+      branchScope: ['main'],
+    },
+    {
+      email: 'phucvu@demo.local',
+      tenantCode: 'demo_fnb',
+      roleName: 'Phục vụ',
+      displayName: 'Phục vụ Demo',
+      branchScope: ['main'],
+    },
+    {
+      email: 'bep@demo.local',
+      tenantCode: 'demo_fnb',
+      roleName: 'Bếp',
+      displayName: 'Bếp Demo',
+      branchScope: ['main'],
+    },
+    {
+      email: 'ketoan@demo.local',
+      tenantCode: 'demo_fnb',
+      roleName: 'Kế toán',
+      displayName: 'Kế toán Demo',
+      branchScope: [] as string[],
     },
     {
       email: 'multi@demo.local',
       tenantCode: 'demo_fnb',
       roleName: 'Thu ngân',
+      displayName: 'Nhân viên 2 nơi',
+      branchScope: ['main'],
     },
     {
       email: 'multi@demo.local',
       tenantCode: 'demo_fnb2',
       roleName: 'Phục vụ',
+      displayName: 'Nhân viên 2 nơi',
+      branchScope: ['main'],
     },
   ];
 
+  const demoPin = process.env.DEMO_STAFF_PIN?.trim() || '';
+  let demoPinHash: string | null = null;
+  if (demoPin) {
+    const check = validatePinComplexity(demoPin);
+    if (!check.valid) {
+      throw new Error(`Invalid DEMO_STAFF_PIN: ${check.reason}`);
+    }
+    demoPinHash = await argon2.hash(demoPin, {
+      type: argon2.argon2id,
+      memoryCost: 19456,
+      timeCost: 2,
+      parallelism: 1,
+    });
+  }
+
   for (const m of membershipConfigs) {
-    const accountId = accountMap[m.email];
+    const accInfo = accountMap[m.email];
     const tenantId = tenantRecords[m.tenantCode];
     const roleId = roleMap[`${m.tenantCode}:${m.roleName}`];
 
-    if (!accountId || !tenantId || !roleId) continue;
+    if (!accInfo || !tenantId || !roleId) continue;
 
     const [memRow] = await db
       .insert(schema.memberships)
       .values({
-        accountId,
+        accountId: accInfo.id,
         tenantId,
+        displayName: m.displayName,
         status: 'active',
-        branchScope: [],
+        branchScope: m.branchScope,
       })
       .onConflictDoUpdate({
         target: [schema.memberships.accountId, schema.memberships.tenantId],
         set: {
-          status: 'active',
+          displayName: sql`COALESCE(NULLIF(${schema.memberships.displayName}, ''), EXCLUDED.display_name)`,
         },
       })
       .returning({ id: schema.memberships.id });
@@ -286,30 +343,55 @@ export async function seedDatabase(pgPool: Pool): Promise<void> {
         syncedAt: new Date(),
       })
       .onConflictDoNothing();
+
+    // Seed DEMO_STAFF_PIN for roles having pos.session.open if provided
+    if (demoPinHash && demoPin) {
+      const roleCfg = roleConfigs.find((rc) => rc.name === m.roleName);
+      if (roleCfg?.perms.includes('pos.session.open')) {
+        const phoneCheck = validatePinComplexity(demoPin, accInfo.phone);
+        if (phoneCheck.valid) {
+          await db
+            .insert(schema.membershipPins)
+            .values({
+              membershipId: memRow.id,
+              pinHash: demoPinHash,
+              failedAttempts: 0,
+              lockedUntil: null,
+            })
+            .onConflictDoNothing();
+        }
+      }
+    }
   }
 
-  // 7. Seed branches for demo_fnb and demo_fnb2 (TASK-005)
-  for (const tenantCode of ['demo_fnb', 'demo_fnb2']) {
-    const tenantId = tenantRecords[tenantCode];
+  // 7. Seed branches for demo_fnb (main, cn2) and demo_fnb2 (main)
+  const branchConfigs = [
+    { tenantCode: 'demo_fnb', code: 'main', name: 'Chi nhánh chính' },
+    { tenantCode: 'demo_fnb', code: 'cn2', name: 'Chi nhánh 2' },
+    { tenantCode: 'demo_fnb2', code: 'main', name: 'Chi nhánh chính' },
+  ];
+
+  for (const b of branchConfigs) {
+    const tenantId = tenantRecords[b.tenantCode];
     if (!tenantId) continue;
     await db
       .insert(schema.branches)
       .values({
         tenantId,
-        code: 'main',
-        name: 'Chi nhánh chính',
+        code: b.code,
+        name: b.name,
         status: 'active',
       })
       .onConflictDoUpdate({
         target: [schema.branches.tenantId, schema.branches.code],
         set: {
-          name: 'Chi nhánh chính',
+          name: b.name,
           status: 'active',
         },
       });
   }
 
-  // 8. Ensure iteso_gateway permissions: only SELECT on tenants, feature_definitions, tenant_features, membership_odoo_users, pos_devices
+  // 8. Ensure iteso_gateway permissions: only permitted tables/columns
   await pgPool.query(`
     DO $$ BEGIN
       IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'iteso_gateway') THEN
@@ -317,7 +399,8 @@ export async function seedDatabase(pgPool: Pool): Promise<void> {
         GRANT SELECT ON TABLE "tenants", "feature_definitions", "tenant_features", "pos_roster_issues" TO iteso_gateway;
         GRANT SELECT (membership_id, tenant_id, odoo_uid, api_key_enc, key_expires_at, status) ON TABLE "membership_odoo_users" TO iteso_gateway;
         GRANT SELECT (id, tenant_id, branch_id, status) ON TABLE "pos_devices" TO iteso_gateway;
-        REVOKE ALL ON TABLE "admin_audit_log", "accounts", "permissions", "roles", "role_permissions", "memberships", "membership_roles", "refresh_tokens", "tenant_odoo_system_keys", "branches", "pos_pairing_codes", "membership_pins", "device_number_blocks" FROM iteso_gateway;
+        GRANT SELECT (id, tenant_id, status) ON TABLE "memberships" TO iteso_gateway;
+        REVOKE ALL ON TABLE "admin_audit_log", "accounts", "permissions", "roles", "role_permissions", "membership_roles", "refresh_tokens", "tenant_odoo_system_keys", "branches", "pos_pairing_codes", "membership_pins", "device_number_blocks" FROM iteso_gateway;
       END IF;
     END $$;
   `);

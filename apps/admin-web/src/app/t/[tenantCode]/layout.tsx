@@ -16,12 +16,10 @@ export default async function TenantLayout({
     redirect('/login');
   }
 
-  // Super Admin entering tenant area is redirected to /platform
   if (session.account.isPlatformAdmin) {
     redirect('/platform');
   }
 
-  // Tenant mismatch: 403 Forbidden
   if (session.tenant !== tenantCode) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
@@ -44,11 +42,41 @@ export default async function TenantLayout({
     );
   }
 
+  let enabledFeatures: string[] = [];
+  let isUnauthorized = false;
+  if (!session.passwordChangeRequired && session.accessToken) {
+    const gwUrl = (process.env.GATEWAY_URL || 'http://gateway:3000').replace(/\/+$/, '');
+    try {
+      const res = await fetch(`${gwUrl}/v1/features`, {
+        headers: {
+          Authorization: `Bearer ${session.accessToken}`,
+          'X-Tenant': tenantCode,
+        },
+        cache: 'no-store',
+      });
+      if (res.status === 401) {
+        isUnauthorized = true;
+      } else if (res.ok) {
+        const data = await res.json();
+        enabledFeatures = data.features || [];
+      }
+    } catch {
+      enabledFeatures = [];
+    }
+  }
+
+  if (isUnauthorized) {
+    redirect('/login');
+  }
+
   return (
     <TenantLayoutClient
       tenantCode={tenantCode}
+      perms={session.perms || []}
+      enabledFeatures={enabledFeatures}
+      passwordChangeRequired={Boolean(session.passwordChangeRequired)}
       user={{
-        name: session.account.email || session.account.phone || 'Người dùng',
+        name: session.displayName || session.account.email || session.account.phone || 'Người dùng',
         email: session.account.email,
         role: session.roles?.join(', ') || 'Thành viên',
         tenantName: session.tenantName || tenantCode,

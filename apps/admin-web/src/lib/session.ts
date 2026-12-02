@@ -21,6 +21,8 @@ export interface SessionData {
   tenantName?: string;
   roles: string[];
   perms: string[];
+  displayName?: string;
+  passwordChangeRequired?: boolean;
 }
 
 export type AuthChallengeData =
