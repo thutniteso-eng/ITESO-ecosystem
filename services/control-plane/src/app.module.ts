@@ -9,11 +9,13 @@ import { ControlPlaneService } from './control-plane/control-plane.service';
 import { OdooProvisioningService } from './control-plane/odoo-provisioning.service';
 import { PosDeviceController } from './control-plane/pos-device.controller';
 import { PosDeviceService } from './control-plane/pos-device.service';
+import { TenantAdminController } from './control-plane/tenant-admin.controller';
+import { TenantAdminService } from './control-plane/tenant-admin.service';
 import { HealthController } from './health/health.controller';
 import { NatsService } from './nats/nats.service';
 
 @Module({
-  controllers: [AdminController, AuthController, PosDeviceController, HealthController],
+  controllers: [AdminController, AuthController, PosDeviceController, TenantAdminController, HealthController],
   providers: [
     AuthService,
     TokenService,
@@ -22,6 +24,7 @@ import { NatsService } from './nats/nats.service';
     ControlPlaneService,
     OdooProvisioningService,
     PosDeviceService,
+    TenantAdminService,
     NatsService,
   ],
   exports: [
@@ -32,6 +35,7 @@ import { NatsService } from './nats/nats.service';
     ControlPlaneService,
     OdooProvisioningService,
     PosDeviceService,
+    TenantAdminService,
     NatsService,
   ],
 })

@@ -27,6 +27,7 @@ export interface LoginResultTokens {
   refresh_token: string;
   token_type: 'Bearer';
   expires_in: number;
+  password_change_required?: boolean;
 }
 
 export interface LoginResultSelectTenant {
@@ -520,6 +521,7 @@ export class AuthService implements OnModuleInit {
         roles,
         perms,
         amr: ['pwd'],
+        must_change_password: account.mustChangePassword ? true : undefined,
         email: account.email ?? undefined,
         phone: account.phone ?? undefined,
       };
@@ -607,6 +609,7 @@ export class AuthService implements OnModuleInit {
       refresh_token: newRawRefreshToken,
       token_type: 'Bearer',
       expires_in: getAccessTokenTtlSeconds(),
+      password_change_required: Boolean(account.mustChangePassword),
     };
   }
 
@@ -663,13 +666,24 @@ export class AuthService implements OnModuleInit {
       tenantName = t?.displayName;
     }
 
+    let displayName: string | undefined;
+    if (payload.mid) {
+      const m = await this.db.query.memberships.findFirst({
+        where: eq(schema.memberships.id, payload.mid),
+      });
+      displayName = m?.displayName ?? undefined;
+    }
+
     return {
       account: {
         id: account.id,
         email: account.email,
         phone: account.phone,
         isPlatformAdmin: false,
+        mustChangePassword: Boolean(account.mustChangePassword),
       },
+      displayName: displayName || account.email || account.phone || undefined,
+      password_change_required: Boolean(account.mustChangePassword),
       tenant: payload.tid,
       tenantName: tenantName ?? payload.tid,
       tenantDisplayName: tenantName ?? payload.tid,
@@ -677,6 +691,86 @@ export class AuthService implements OnModuleInit {
       roles: payload.roles ?? [],
       perms: payload.perms ?? [],
     };
+  }
+
+  async changeMyPassword(
+    payload: AccessTokenPayload,
+    currentPassword?: string,
+    newPassword?: string,
+    meta?: { ip?: string; userAgent?: string },
+  ): Promise<
+    { success: true } & Partial<LoginResultTokens>
+  > {
+    if (!currentPassword || typeof currentPassword !== 'string' || !newPassword || typeof newPassword !== 'string') {
+      throw new BadRequestException({
+        error: 'BAD_REQUEST',
+        message: 'current_password and new_password are required',
+      });
+    }
+
+    if (newPassword.length < 10) {
+      throw new BadRequestException({
+        error: 'WEAK_PASSWORD',
+        message: 'Mật khẩu mới phải có ít nhất 10 ký tự',
+      });
+    }
+
+    const account = await this.db.query.accounts.findFirst({
+      where: eq(schema.accounts.id, payload.sub),
+    });
+
+    if (!account || account.status !== 'active') {
+      throw new UnauthorizedException({
+        error: 'UNAUTHENTICATED',
+        message: 'Account not found or disabled',
+      });
+    }
+
+    const valid = await verifyPassword(account.passwordHash, currentPassword);
+    if (!valid) {
+      throw new BadRequestException({
+        error: 'INVALID_CURRENT_PASSWORD',
+        message: 'Mật khẩu hiện tại không đúng',
+      });
+    }
+
+    const newHash = await hashPassword(newPassword);
+    const now = new Date();
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(schema.accounts)
+        .set({
+          passwordHash: newHash,
+          mustChangePassword: false,
+          failedAttempts: 0,
+          lockedUntil: null,
+          updatedAt: now,
+        })
+        .where(eq(schema.accounts.id, account.id));
+
+      // Revoke all existing sessions for this account
+      await tx
+        .update(schema.refreshTokens)
+        .set({ revokedAt: now })
+        .where(
+          and(
+            eq(schema.refreshTokens.accountId, account.id),
+            sql`${schema.refreshTokens.revokedAt} IS NULL`,
+          ),
+        );
+    });
+
+    if (payload.mid && payload.tid) {
+      const updatedAccount = { ...account, mustChangePassword: false, passwordHash: newHash };
+      const tokens = await this.issueTokensForMembership(updatedAccount, payload.mid, payload.tid, meta);
+      return {
+        success: true,
+        ...tokens,
+      };
+    }
+
+    return { success: true };
   }
 
   private async getAccountMemberships(accountId: string) {
@@ -745,6 +839,7 @@ export class AuthService implements OnModuleInit {
       roles,
       perms,
       amr: ['pwd'],
+      must_change_password: account.mustChangePassword ? true : undefined,
       email: account.email ?? undefined,
       phone: account.phone ?? undefined,
     };
@@ -771,6 +866,7 @@ export class AuthService implements OnModuleInit {
       refresh_token: rawRefreshToken,
       token_type: 'Bearer',
       expires_in: getAccessTokenTtlSeconds(),
+      password_change_required: Boolean(account.mustChangePassword),
     };
   }
 }

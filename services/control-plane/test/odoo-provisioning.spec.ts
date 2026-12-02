@@ -45,6 +45,7 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
       tenantId,
       accountId,
       status: 'active',
+      displayName: null,
       branchScope: [],
       createdAt: new Date(),
     });
@@ -81,6 +82,7 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
       tenantId,
       accountId,
       status: 'active',
+      displayName: null,
       branchScope: [],
       createdAt: new Date(),
     });
@@ -106,6 +108,7 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
       email: 'owner@demo.local',
       phone: null,
       passwordHash: 'hash',
+      mustChangePassword: false,
       totpSecretEnc: null,
       totpEnabled: false,
       lastTotpStep: null,
@@ -129,6 +132,7 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
         tenantId,
         name: 'Role A',
         isOwner: false,
+        isTemplate: true,
         odooGroups: ['base.group_user'],
         createdAt: new Date(),
       },
@@ -137,6 +141,7 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
         tenantId,
         name: 'Role B',
         isOwner: false,
+        isTemplate: true,
         odooGroups: ['base.group_user'],
         createdAt: new Date(),
       },
@@ -200,6 +205,7 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
       tenantId,
       accountId,
       status: 'disabled',
+      displayName: null,
       branchScope: [],
       createdAt: new Date(),
     });
@@ -270,7 +276,8 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
         tenantId,
         accountId,
         status: 'active',
-        branchScope: [],
+        displayName: null,
+      branchScope: [],
         createdAt: new Date(),
       });
       jest.spyOn(dbMock.query.tenants, 'findFirst').mockResolvedValue({
@@ -305,6 +312,7 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
         email: 'member@demo.local',
         phone: null,
         passwordHash: 'hash',
+      mustChangePassword: false,
         totpSecretEnc: null,
         totpEnabled: false,
         lastTotpStep: null,
@@ -346,7 +354,8 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
         tenantId,
         accountId,
         status: 'active',
-        branchScope: [],
+        displayName: null,
+      branchScope: [],
         createdAt: new Date(),
       });
       jest.spyOn(dbMock.query.tenants, 'findFirst').mockResolvedValue({
@@ -372,6 +381,7 @@ describe('TASK-004: Control Plane OdooProvisioningService', () => {
         email: 'member@demo.local',
         phone: null,
         passwordHash: 'hash',
+      mustChangePassword: false,
         totpSecretEnc: null,
         totpEnabled: false,
         lastTotpStep: null,

@@ -19,7 +19,8 @@ export async function grantGatewayPermissions(pgPool: Pool): Promise<void> {
         GRANT SELECT ON TABLE "tenants", "feature_definitions", "tenant_features", "pos_roster_issues" TO iteso_gateway;
         GRANT SELECT (membership_id, tenant_id, odoo_uid, api_key_enc, key_expires_at, status) ON TABLE "membership_odoo_users" TO iteso_gateway;
         GRANT SELECT (id, tenant_id, branch_id, status) ON TABLE "pos_devices" TO iteso_gateway;
-        REVOKE ALL ON TABLE "admin_audit_log", "accounts", "permissions", "roles", "role_permissions", "memberships", "membership_roles", "refresh_tokens", "tenant_odoo_system_keys", "branches", "pos_pairing_codes", "membership_pins", "device_number_blocks" FROM iteso_gateway;
+        GRANT SELECT (id, tenant_id, status) ON TABLE "memberships" TO iteso_gateway;
+        REVOKE ALL ON TABLE "admin_audit_log", "accounts", "permissions", "roles", "role_permissions", "membership_roles", "refresh_tokens", "tenant_odoo_system_keys", "branches", "pos_pairing_codes", "membership_pins", "device_number_blocks" FROM iteso_gateway;
       END IF;
     END $$;
   `);

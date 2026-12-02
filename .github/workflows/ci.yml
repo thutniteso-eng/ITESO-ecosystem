@@ -124,6 +124,7 @@ jobs:
           # 3. Acceptance criteria integration verification
           node scripts/test-acceptance-criteria.js
           node scripts/test-acceptance-criteria-task006.js
+          node scripts/test-acceptance-criteria-task008.js
 
       - name: Install Playwright browsers and system dependencies
         run: pnpm exec playwright install --with-deps chromium
@@ -131,7 +132,9 @@ jobs:
       - name: Run Playwright E2E tests against live admin-web & compose stack
         env:
           ACCESS_TOKEN_TTL_SECONDS: 20
-        run: pnpm test:e2e
+        run: |
+          set -a && source .env && set +a
+          pnpm test:e2e
 
       - name: Upload Playwright screenshot artifacts
         if: always()

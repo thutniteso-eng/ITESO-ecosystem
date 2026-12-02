@@ -280,7 +280,11 @@ export class OdooProvisioningService implements OnModuleInit, OnModuleDestroy {
         where: eq(schema.accounts.id, membership.accountId),
       });
 
-      const displayName = account?.email || account?.phone || `Member ${membership.id.slice(0, 8)}`;
+      const displayName =
+        membership.displayName?.trim() ||
+        account?.email ||
+        account?.phone ||
+        `Member ${membership.id.slice(0, 8)}`;
 
       // Compute union of odoo_groups from member's roles
       const roleLinks = await this.db

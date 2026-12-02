@@ -43,6 +43,13 @@
       "when": 1795680000000,
       "tag": "0005_add_offline_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795690000000,
+      "tag": "0006_add_tenant_admin",
+      "breakpoints": true
     }
   ]
 }

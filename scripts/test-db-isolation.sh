@@ -245,4 +245,23 @@ if ! echo "$NUM_BLOCK_ERR" | grep -qi "permission denied"; then
   exit 1
 fi
 
+echo "[test-db-isolation] Verifying '${GW_USER}' can SELECT permitted 3 columns from 'memberships' in '${PLATFORM_DB}'..."
+compose exec -T -e PGPASSWORD="$GW_PASS" postgres \
+  psql -U "$GW_USER" -d "$PLATFORM_DB" -c "SELECT id, tenant_id, status FROM memberships LIMIT 1;" >/dev/null
+
+echo "[test-db-isolation] Verifying '${GW_USER}' CANNOT SELECT unpermitted column 'account_id' or 'display_name' on 'memberships'..."
+set +e
+MEM_COL_ERR="$(compose exec -T -e PGPASSWORD="$GW_PASS" postgres \
+  psql -U "$GW_USER" -d "$PLATFORM_DB" -c "SELECT account_id FROM memberships LIMIT 1;" 2>&1)"
+MEM_COL_STATUS=$?
+set -e
+if [ "$MEM_COL_STATUS" -eq 0 ]; then
+  echo "ERROR: '${GW_USER}' unexpectedly succeeded reading account_id from memberships!" >&2
+  exit 1
+fi
+if ! echo "$MEM_COL_ERR" | grep -qi "permission denied"; then
+  echo "ERROR: '${GW_USER}' memberships column read error does not contain 'permission denied'. Got: ${MEM_COL_ERR}" >&2
+  exit 1
+fi
+
 echo "[test-db-isolation] PASS: All database isolation checks passed cleanly."

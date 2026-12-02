@@ -227,6 +227,20 @@
         ]
       }
     },
+    "/v1/me/password": {
+      "put": {
+        "operationId": "AuthProxyController_changeMyPassword",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AuthProxy"
+        ]
+      }
+    },
     "/v1/staff/{membership_id}/pin": {
       "delete": {
         "operationId": "AuthProxyController_resetStaffPin",
@@ -317,6 +331,312 @@
         },
         "tags": [
           "AuthProxy"
+        ]
+      }
+    },
+    "/v1/tenant/staff": {
+      "get": {
+        "operationId": "TenantProxyController_listStaff",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List staff memberships in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      },
+      "post": {
+        "operationId": "TenantProxyController_createStaff",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create staff member in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      }
+    },
+    "/v1/tenant/staff/{id}": {
+      "patch": {
+        "operationId": "TenantProxyController_updateStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update staff member in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      }
+    },
+    "/v1/tenant/staff/{id}/reset-password": {
+      "post": {
+        "operationId": "TenantProxyController_resetStaffPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reset staff password with temporary one-time password",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      }
+    },
+    "/v1/tenant/staff/{id}/pin": {
+      "delete": {
+        "operationId": "TenantProxyController_resetStaffPin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reset staff POS PIN",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      }
+    },
+    "/v1/tenant/roles": {
+      "get": {
+        "operationId": "TenantProxyController_listRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List roles in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      },
+      "post": {
+        "operationId": "TenantProxyController_createRole",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create custom role in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      }
+    },
+    "/v1/tenant/roles/{id}": {
+      "patch": {
+        "operationId": "TenantProxyController_updateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update custom role in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      },
+      "delete": {
+        "operationId": "TenantProxyController_deleteRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete unused custom role in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      }
+    },
+    "/v1/tenant/permissions": {
+      "get": {
+        "operationId": "TenantProxyController_listPermissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List permission catalog",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      }
+    },
+    "/v1/tenant/branches": {
+      "get": {
+        "operationId": "TenantProxyController_listBranches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List branches in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      },
+      "post": {
+        "operationId": "TenantProxyController_createBranch",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create branch in tenant",
+        "tags": [
+          "TenantAdminProxy"
+        ]
+      }
+    },
+    "/v1/tenant/branches/{id}": {
+      "patch": {
+        "operationId": "TenantProxyController_updateBranch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update branch in tenant",
+        "tags": [
+          "TenantAdminProxy"
         ]
       }
     },

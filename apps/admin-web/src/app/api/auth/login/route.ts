@@ -76,12 +76,15 @@ export async function POST(req: Request) {
       tenantName: meData.tenantName || meData.tenantDisplayName || meData.tenant,
       roles: meData.roles || [],
       perms: meData.perms || [],
+      displayName: meData.displayName,
+      passwordChangeRequired: Boolean(loginData.password_change_required || meData.password_change_required),
     });
 
     return NextResponse.json({
       success: true,
       is_platform_admin: Boolean(meData.account.isPlatformAdmin),
       tenant: meData.tenant,
+      password_change_required: Boolean(loginData.password_change_required || meData.password_change_required),
     });
   } catch (err) {
     return NextResponse.json(

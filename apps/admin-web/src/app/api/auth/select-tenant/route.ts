@@ -63,11 +63,14 @@ export async function POST(req: Request) {
       tenantName: meData.tenantName || meData.tenantDisplayName || meData.tenant,
       roles: meData.roles || [],
       perms: meData.perms || [],
+      displayName: meData.displayName,
+      passwordChangeRequired: Boolean(data.password_change_required || meData.password_change_required),
     });
 
     return NextResponse.json({
       success: true,
       tenant: meData.tenant,
+      password_change_required: Boolean(data.password_change_required || meData.password_change_required),
     });
   } catch (err) {
     return NextResponse.json(

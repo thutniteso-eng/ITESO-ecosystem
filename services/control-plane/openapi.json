@@ -568,6 +568,51 @@
         ]
       }
     },
+    "/v1/me/password": {
+      "put": {
+        "operationId": "AuthController_changeMyPassword",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-forwarded-for",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user-agent",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Password changed successfully"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change current user password, clear must_change_password, and revoke other sessions",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/v1/pos/pairing-codes": {
       "post": {
         "operationId": "PosDeviceController_createPairingCode",
@@ -811,6 +856,354 @@
         },
         "tags": [
           "PosDevice"
+        ]
+      }
+    },
+    "/v1/tenant/staff": {
+      "get": {
+        "operationId": "TenantAdminController_listStaff",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Staff list"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List staff memberships in current tenant",
+        "tags": [
+          "TenantAdmin"
+        ]
+      },
+      "post": {
+        "operationId": "TenantAdminController_createStaff",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Staff created"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create staff membership (and account with one-time temporary password if new)",
+        "tags": [
+          "TenantAdmin"
+        ]
+      }
+    },
+    "/v1/tenant/staff/{id}": {
+      "patch": {
+        "operationId": "TenantAdminController_updateStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Membership ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Staff updated"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update staff display name, roles, branch scope, or status",
+        "tags": [
+          "TenantAdmin"
+        ]
+      }
+    },
+    "/v1/tenant/staff/{id}/reset-password": {
+      "post": {
+        "operationId": "TenantAdminController_resetStaffPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Membership ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Temporary password issued once"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Generate new one-time temporary password and revoke sessions",
+        "tags": [
+          "TenantAdmin"
+        ]
+      }
+    },
+    "/v1/tenant/staff/{id}/pin": {
+      "delete": {
+        "operationId": "TenantAdminController_resetStaffPin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Membership ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PIN cleared"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Clear staff POS PIN",
+        "tags": [
+          "TenantAdmin"
+        ]
+      }
+    },
+    "/v1/tenant/roles": {
+      "get": {
+        "operationId": "TenantAdminController_listRoles",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Roles list"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List roles in current tenant",
+        "tags": [
+          "TenantAdmin"
+        ]
+      },
+      "post": {
+        "operationId": "TenantAdminController_createRole",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Role created"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create custom role in current tenant",
+        "tags": [
+          "TenantAdmin"
+        ]
+      }
+    },
+    "/v1/tenant/roles/{id}": {
+      "patch": {
+        "operationId": "TenantAdminController_updateRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Role ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Role updated"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update custom role in current tenant",
+        "tags": [
+          "TenantAdmin"
+        ]
+      },
+      "delete": {
+        "operationId": "TenantAdminController_deleteRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Role ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Role deleted"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete unused custom role in current tenant",
+        "tags": [
+          "TenantAdmin"
+        ]
+      }
+    },
+    "/v1/tenant/permissions": {
+      "get": {
+        "operationId": "TenantAdminController_listPermissions",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Permissions catalog"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List all available permission definitions",
+        "tags": [
+          "TenantAdmin"
+        ]
+      }
+    },
+    "/v1/tenant/branches": {
+      "get": {
+        "operationId": "TenantAdminController_listBranches",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branches list"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List branches in current tenant",
+        "tags": [
+          "TenantAdmin"
+        ]
+      },
+      "post": {
+        "operationId": "TenantAdminController_createBranch",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Branch created"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create branch in current tenant",
+        "tags": [
+          "TenantAdmin"
+        ]
+      }
+    },
+    "/v1/tenant/branches/{id}": {
+      "patch": {
+        "operationId": "TenantAdminController_updateBranch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Branch ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branch updated"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update branch name or status in current tenant",
+        "tags": [
+          "TenantAdmin"
         ]
       }
     },

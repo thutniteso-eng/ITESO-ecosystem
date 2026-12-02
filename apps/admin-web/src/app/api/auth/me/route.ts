@@ -14,5 +14,7 @@ export async function GET() {
     tenantName: session.tenantName,
     roles: session.roles,
     perms: session.perms,
+    displayName: session.displayName,
+    passwordChangeRequired: Boolean(session.passwordChangeRequired),
   });
 }

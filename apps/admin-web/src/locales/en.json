@@ -33,9 +33,12 @@
     "auditLog": "Audit Logs",
     "logout": "Logout",
     "overview": "Overview",
-    "staff": "Staff (Coming soon)",
-    "pos": "POS Devices (Coming soon)",
-    "settings": "Settings (Coming soon)"
+    "staff": "Staff",
+    "roles": "Roles & Permissions",
+    "branches": "Branches",
+    "pos": "POS Devices",
+    "profile": "My Account",
+    "changePassword": "Change Password Required"
   },
   "platform": {
     "title": "ITESO Platform Admin",

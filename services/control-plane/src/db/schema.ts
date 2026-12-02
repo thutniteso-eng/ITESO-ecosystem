@@ -75,6 +75,7 @@ export const tenantFeatures = pgTable(
 
 export const adminAuditLog = pgTable('admin_audit_log', {
   id: uuid('id').defaultRandom().primaryKey(),
+  tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'set null' }),
   actor: text('actor').notNull(),
   action: text('action').notNull(),
   targetType: text('target_type').notNull(),
@@ -92,6 +93,7 @@ export const accounts = pgTable(
     email: text('email').unique(),
     phone: text('phone').unique(),
     passwordHash: text('password_hash').notNull(),
+    mustChangePassword: boolean('must_change_password').default(false).notNull(),
     totpSecretEnc: text('totp_secret_enc'),
     totpEnabled: boolean('totp_enabled').default(false).notNull(),
     isPlatformAdmin: boolean('is_platform_admin').default(false).notNull(),
@@ -122,6 +124,7 @@ export const roles = pgTable(
       .references(() => tenants.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     isOwner: boolean('is_owner').default(false).notNull(),
+    isTemplate: boolean('is_template').default(false).notNull(),
     odooGroups: text('odoo_groups').array().default(['base.group_user']).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -155,6 +158,7 @@ export const memberships = pgTable(
     tenantId: uuid('tenant_id')
       .notNull()
       .references(() => tenants.id, { onDelete: 'cascade' }),
+    displayName: text('display_name'),
     status: membershipStatusEnum('status').default('active').notNull(),
     branchScope: text('branch_scope').array().default([]).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

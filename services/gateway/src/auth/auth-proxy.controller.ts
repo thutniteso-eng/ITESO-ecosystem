@@ -25,7 +25,7 @@ export class AuthProxyController {
     process.env.CONTROL_PLANE_URL || 'http://control-plane:3100';
 
   private async forwardRequest(
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
     body: unknown,
     headers: Record<string, string | string[] | undefined>,
@@ -179,6 +179,14 @@ export class AuthProxyController {
   @RequirePermission('system.features.read')
   async setMyPin(@Body() body: unknown, @Req() req: Request, @Res() res: Response) {
     return this.forwardRequest('PUT', '/v1/me/pin', body, req.headers, req, res);
+  }
+
+  @Put('me/password')
+  @HttpCode(HttpStatus.OK)
+  @RequireFeature('system.auth')
+  @RequirePermission('system.features.read')
+  async changeMyPassword(@Body() body: unknown, @Req() req: Request, @Res() res: Response) {
+    return this.forwardRequest('PUT', '/v1/me/password', body, req.headers, req, res);
   }
 
   @Delete('staff/:membership_id/pin')

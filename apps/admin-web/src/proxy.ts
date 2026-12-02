@@ -19,6 +19,26 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Enforce forced password change on web UI & API routes
+  if (session.passwordChangeRequired && !session.account.isPlatformAdmin && session.tenant) {
+    const pathname = request.nextUrl.pathname;
+    if (pathname.startsWith('/api/')) {
+      const allowedApi =
+        pathname === '/api/auth/logout' ||
+        pathname === '/api/auth/me' ||
+        pathname === '/api/me/password' ||
+        pathname === '/api/health';
+      if (!allowedApi) {
+        return NextResponse.json(
+          { error: 'PASSWORD_CHANGE_REQUIRED', message: 'Bạn phải đổi mật khẩu tạm trước khi tiếp tục' },
+          { status: 403 },
+        );
+      }
+    } else if (pathname.startsWith(`/t/${session.tenant}`) && pathname !== `/t/${session.tenant}/change-password`) {
+      return NextResponse.redirect(new URL(`/t/${session.tenant}/change-password`, request.url));
+    }
+  }
+
   // Check if token is nearing expiration or expired
   if (isTokenExpiring(session)) {
     const refreshed = await refreshSessionWithCoalescing(session);

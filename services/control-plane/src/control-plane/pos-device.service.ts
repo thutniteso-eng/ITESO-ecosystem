@@ -481,6 +481,7 @@ export class PosDeviceService implements OnModuleInit, OnModuleDestroy {
 
     // 4. Record audit log
     await this.db.insert(schema.adminAuditLog).values({
+      tenantId: tenant.id,
       actor: authPayload.sub,
       action: 'pos.device.revoke',
       targetType: 'pos_device',
@@ -1080,7 +1081,7 @@ export class PosDeviceService implements OnModuleInit, OnModuleDestroy {
         continue;
       }
 
-      const displayName = account?.email || account?.phone || `Staff ${m.id.slice(0, 8)}`;
+      const displayName = m.displayName?.trim() || `Nhân viên ${m.id.slice(0, 8)}`;
 
       staffList.push({
         membership_id: m.id,

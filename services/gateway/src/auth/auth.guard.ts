@@ -12,6 +12,7 @@ import { REQUIRE_PERMISSION_KEY } from './require-permission.decorator';
 import { REQUIRE_DEVICE_SESSION_KEY } from './require-device-session.decorator';
 import { JwtVerifierService } from './jwt-verifier.service';
 import { DeviceVerificationService } from './device-verification.service';
+import { MembershipVerificationService } from './membership-verification.service';
 import { PlatformService } from '../features/platform.service';
 
 @Injectable()
@@ -22,6 +23,7 @@ export class AuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly jwtVerifier: JwtVerifierService,
     private readonly deviceVerifier: DeviceVerificationService,
+    private readonly membershipVerifier: MembershipVerificationService,
     private readonly platformService: PlatformService,
   ) {}
 
@@ -108,6 +110,34 @@ export class AuthGuard implements CanActivate {
         error: 'TENANT_MISMATCH',
         message: `X-Tenant header '${headerTenant}' does not match token tenant '${payload.tid}'`,
       });
+    }
+
+    // TASK-008: Check active membership status for user tokens (cached 30s + NATS eviction)
+    if (!isDeviceSession && payload.mid) {
+      const membership = await this.membershipVerifier.verifyMembershipActive(payload.mid);
+      const tenant = await this.platformService.getActiveTenant(payload.tid!);
+      if (membership.tenantId !== tenant.id) {
+        throw new ForbiddenException({
+          error: 'TENANT_MISMATCH',
+          message: 'Membership does not belong to token tenant',
+        });
+      }
+    }
+
+    // TASK-008: Block all /v1 routes except /v1/me, PUT /v1/me/password, and logout when password change is required
+    if (payload.must_change_password) {
+      const normalizedPath = path.split('?')[0];
+      const method = (req.method || 'GET').toUpperCase();
+      const allowed =
+        (method === 'GET' && normalizedPath === '/v1/me') ||
+        (method === 'PUT' && normalizedPath === '/v1/me/password') ||
+        (method === 'POST' && normalizedPath === '/v1/auth/logout');
+      if (!allowed) {
+        throw new ForbiddenException({
+          error: 'PASSWORD_CHANGE_REQUIRED',
+          message: 'You must change your temporary password before accessing this endpoint',
+        });
+      }
     }
 
     // TASK-005: If token has did (device ID), verify device is still active in pos_devices

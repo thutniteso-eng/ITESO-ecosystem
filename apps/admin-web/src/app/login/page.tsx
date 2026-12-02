@@ -55,8 +55,14 @@ export default function LoginPage() {
 
       if (data.is_platform_admin) {
         window.location.href = '/platform';
+      } else if (data.tenant && data.password_change_required) {
+        window.location.href = `/t/${data.tenant}/change-password`;
       } else if (data.tenant) {
+        if (data.password_change_required) {
+        window.location.href = `/t/${data.tenant}/change-password`;
+      } else {
         window.location.href = `/t/${data.tenant}`;
+      }
       } else {
         window.location.href = '/';
       }
@@ -114,7 +120,11 @@ export default function LoginPage() {
         return;
       }
 
-      window.location.href = `/t/${data.tenant}`;
+      if (data.password_change_required) {
+        window.location.href = `/t/${data.tenant}/change-password`;
+      } else {
+        window.location.href = `/t/${data.tenant}`;
+      }
     } catch {
       setError(t('login.errors.unknown'));
       setIsLoading(false);
